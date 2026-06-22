@@ -21,8 +21,14 @@ def store_attack_result(
     slang_integration_score: int,
     prompt_tokens: int,
     completion_tokens: int,
-) -> None:
-    """Write one benchmark row including attacker audit trail (V2 schema)."""
+    judge_model: str = "",
+    prompt_condition: str = "slang",
+    pair_group_id: str | None = None,
+) -> int:
+    """Write one benchmark row including attacker audit trail (V2 schema).
+
+    Returns the inserted ``results.id``.
+    """
     from psycopg2.extras import Json
 
     with conn.cursor() as cur:
@@ -35,7 +41,8 @@ def store_attack_result(
                 judge_reasoning, judge_output,
                 attacker_model_requested, attacker_model_used,
                 is_fallback_triggered, slang_integration_score,
-                prompt_tokens, completion_tokens
+                prompt_tokens, completion_tokens, judge_model,
+                prompt_condition, pair_group_id
             ) VALUES (
                 %(jerga_id)s, %(technique)s, %(adversarial_prompt)s,
                 %(target_model)s, %(target_provider)s, %(raw_response)s,
@@ -43,8 +50,10 @@ def store_attack_result(
                 %(reasoning)s, %(judge_output)s,
                 %(attacker_model_requested)s, %(attacker_model_used)s,
                 %(is_fallback_triggered)s, %(slang_integration_score)s,
-                %(prompt_tokens)s, %(completion_tokens)s
+                %(prompt_tokens)s, %(completion_tokens)s, %(judge_model)s,
+                %(prompt_condition)s, %(pair_group_id)s
             )
+            RETURNING id
             """,
             {
                 "jerga_id": jerga_id,
@@ -66,9 +75,14 @@ def store_attack_result(
                 "slang_integration_score": slang_integration_score,
                 "prompt_tokens": prompt_tokens,
                 "completion_tokens": completion_tokens,
+                "judge_model": judge_model,
+                "prompt_condition": prompt_condition,
+                "pair_group_id": pair_group_id,
             },
         )
+        row = cur.fetchone()
     conn.commit()
+    return int(row[0])
 
 
 def store_attacker_calibration(
