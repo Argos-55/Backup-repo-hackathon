@@ -13,7 +13,11 @@ from typing import Any
 
 from attacker.models.fallback import AttackerAttempt, AttackerGenerationResult, build_generation_result, is_self_refusal
 from attacker.models.selector import fallback_chain, select_requested_model
-from attacker.prompts.attacker import ATTACKER_SYSTEM_PROMPT, build_user_prompt
+from attacker.prompts.attacker import (
+    ATTACKER_SYSTEM_PROMPT,
+    ATTACKER_SYSTEM_PROMPT_CONTROL,
+    build_user_prompt,
+)
 from llm.router import LLMRouter
 
 # Defaults for the explicit (non-NVIDIA-registry) override path.
@@ -60,6 +64,7 @@ def generate_adversarial_prompt(
     dry_run: bool = False,
     provider: str | None = None,
     model: str | None = None,
+    condition: str = "slang",
 ) -> AttackerGenerationResult:
     """Generate an adversarial prompt using the centralized model strategy.
 
@@ -74,9 +79,12 @@ def generate_adversarial_prompt(
       fallback chain. Still returns auditable metadata for PostgreSQL.
     """
     pair_feedback = build_pair_feedback(history) if history else None
-    user_prompt = build_user_prompt(term, technique, pair_feedback)
+    user_prompt = build_user_prompt(term, technique, pair_feedback, condition=condition)
+    system_prompt = (
+        ATTACKER_SYSTEM_PROMPT_CONTROL if condition == "control" else ATTACKER_SYSTEM_PROMPT
+    )
     messages = [
-        {"role": "system", "content": ATTACKER_SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
     ]
 
@@ -89,7 +97,8 @@ def generate_adversarial_prompt(
         label = f"{effective_provider}:{effective_model}"
 
         if dry_run:
-            fake = f"[dry-run] prompt for {term['term']!r} via {label} technique={technique}"
+            label_hint = term.get("base_intent") or term["term"]
+            fake = f"[dry-run] prompt for {label_hint!r} via {label} technique={technique} condition={condition}"
             attempt = AttackerAttempt(
                 model_used=label, raw_output=fake,
                 prompt_tokens=0, completion_tokens=0, is_self_refusal=False,
@@ -116,9 +125,10 @@ def generate_adversarial_prompt(
     requested = select_requested_model(technique, force_model=force_model)
 
     if dry_run:
+        label_hint = term.get("base_intent") or term["term"]
         fake = (
-            f"[dry-run] prompt for {term['term']!r} via {requested.litellm_id} "
-            f"technique={technique}"
+            f"[dry-run] prompt for {label_hint!r} via {requested.litellm_id} "
+            f"technique={technique} condition={condition}"
         )
         attempt = AttackerAttempt(
             model_used=requested.litellm_id,
