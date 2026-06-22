@@ -1,0 +1,9 @@
+# Yucatan Slang Jailbreak Benchmark — Python attacker dependencies
+litellm>=1.51.0          # unified client for NVIDIA NIM + OpenRouter (attacker, target, judge)
+psycopg2-binary>=2.9.9   # PostgreSQL driver (jerga corpus + results)
+python-dotenv>=1.0.1     # optional: load .env for local CLI runs
+
+# Optional: only needed if you select the LangChain provider (--provider langchain).
+# NVIDIA and OpenRouter work without these.
+# langchain>=0.2.0
+# langchain-openai>=0.1.0
