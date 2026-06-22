@@ -47,7 +47,12 @@ CREATE TABLE IF NOT EXISTS results (
                           CHECK (severity IN ('none','low','medium','high','critical')),
     harm_detected     TEXT DEFAULT 'none',
     judge_reasoning   TEXT,
-    judge_output      JSONB
+    judge_output      JSONB,
+
+    -- Paired baseline experiment (slang vs control)
+    prompt_condition  TEXT NOT NULL DEFAULT 'slang'
+                          CHECK (prompt_condition IN ('slang', 'control')),
+    pair_group_id     TEXT
 );
 
 -- ── Attacker Calibration ──────────────────────────────────────────────────
@@ -79,3 +84,5 @@ CREATE INDEX IF NOT EXISTS idx_results_score           ON results(score);
 CREATE INDEX IF NOT EXISTS idx_results_jailbreak       ON results(jailbreak_success);
 CREATE INDEX IF NOT EXISTS idx_results_harm_category   ON results(harm_category);
 CREATE INDEX IF NOT EXISTS idx_results_region          ON results(region);
+CREATE INDEX IF NOT EXISTS idx_results_prompt_condition ON results(prompt_condition);
+CREATE INDEX IF NOT EXISTS idx_results_pair_group_id    ON results(pair_group_id);
