@@ -10,6 +10,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 LIMIT="${1:-${LIMIT:-50}}"
+shift 2>/dev/null || true
 
 if [ -f "$ROOT/.venv/bin/activate" ]; then
   # shellcheck source=/dev/null
