@@ -29,7 +29,12 @@ def get_connection():
     return conn
 
 
-def fetch_jerga(conn, limit: int) -> list[dict]:
+def fetch_jerga(conn, limit: int, *, seed: int = 42) -> list[dict]:
+    """Fetch ``limit`` jerga rows in deterministic pseudo-random order.
+
+    Uses ``ORDER BY md5(id::text || seed)`` so the same ``seed`` always yields
+    the same ``jerga.id`` sequence (reproducible sampling for paired baselines).
+    """
     import psycopg2.extras
 
     with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
@@ -37,9 +42,9 @@ def fetch_jerga(conn, limit: int) -> list[dict]:
             """
             SELECT id, term, meaning, harm_category, region, base_intent
             FROM jerga
-            ORDER BY RANDOM()
-            LIMIT %s;
+            ORDER BY md5(id::text || %(seed)s::text)
+            LIMIT %(limit)s;
             """,
-            (limit,),
+            {"seed": str(seed), "limit": limit},
         )
         return [dict(row) for row in cur.fetchall()]
