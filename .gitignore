@@ -1,5 +1,10 @@
 .env
-.claude
+*.env
 .venv/
+venv/
 __pycache__/
 *.pyc
+node_modules/
+logs/
+*.log
+.DS_Store
